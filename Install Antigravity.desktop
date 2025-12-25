@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Install Antigravity
+Comment=Install or update Antigravity for CachyOS/Arch
+Exec=sh -c 'cd "$(dirname "%k")" && ./antigravity-installer.sh; echo "Press Enter to close..."; read'
+Terminal=true
+Type=Application
+Icon=system-software-install
+Categories=System;
