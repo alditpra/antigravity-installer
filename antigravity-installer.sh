@@ -436,14 +436,25 @@ echo ""
 start_spinner "Finding latest Antigravity version..."
 read -r DEBVER DEBFILENAME DEBSHA256 <<<"$(
   awk '
+    function ver_cmp(a, b,    na, nb, pa, pb, i) {
+      gsub(/[^0-9.]/, "", a);
+      gsub(/[^0-9.]/, "", b);
+      na = split(a, pa, ".");
+      nb = split(b, pb, ".");
+      for (i = 1; i <= (na > nb ? na : nb); i++) {
+        if ((pa[i]+0) > (pb[i]+0)) return 1;
+        if ((pa[i]+0) < (pb[i]+0)) return -1;
+      }
+      return 0;
+    }
     BEGIN{
       pkg="";
       ver="";
       file="";
       sha="";
-      last_ver="";
-      last_file="";
-      last_sha="";
+      best_ver="";
+      best_file="";
+      best_sha="";
     }
     /^Package: antigravity$/ {
       pkg="antigravity";
@@ -454,14 +465,16 @@ read -r DEBVER DEBFILENAME DEBSHA256 <<<"$(
     pkg=="antigravity" && /^Filename:/ { file=$2 }
     pkg=="antigravity" && /^SHA256:/ { sha=$2 }
     NF==0 && pkg=="antigravity" && ver!="" && file!="" && sha!="" {
-      last_ver=ver;
-      last_file=file;
-      last_sha=sha;
+      if (best_ver == "" || ver_cmp(ver, best_ver) > 0) {
+        best_ver=ver;
+        best_file=file;
+        best_sha=sha;
+      }
       pkg="";
     }
     END{
-      if (last_ver && last_file && last_sha)
-        print last_ver, last_file, last_sha;
+      if (best_ver && best_file && best_sha)
+        print best_ver, best_file, best_sha;
     }
   ' Packages
 )"
