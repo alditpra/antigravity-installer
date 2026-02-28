@@ -447,32 +447,26 @@ read -r DEBVER DEBFILENAME DEBSHA256 <<<"$(
       }
       return 0;
     }
-    BEGIN{
-      pkg="";
-      ver="";
-      file="";
-      sha="";
-      best_ver="";
-      best_file="";
-      best_sha="";
+    function check_best() {
+      if (pkg=="antigravity" && ver!="" && file!="" && sha!="") {
+        if (best_ver == "" || ver_cmp(ver, best_ver) > 0) {
+          best_ver=ver;
+          best_file=file;
+          best_sha=sha;
+        }
+      }
     }
+    BEGIN{ best_ver=""; best_file=""; best_sha=""; pkg=""; }
     /^Package: antigravity$/ {
-      pkg="antigravity";
-      ver=""; file=""; sha="";
-      next;
+      check_best(); # Check previous entry before starting new one
+      pkg="antigravity"; ver=""; file=""; sha=""; next;
     }
     pkg=="antigravity" && /^Version:/ { ver=$2 }
     pkg=="antigravity" && /^Filename:/ { file=$2 }
     pkg=="antigravity" && /^SHA256:/ { sha=$2 }
-    NF==0 && pkg=="antigravity" && ver!="" && file!="" && sha!="" {
-      if (best_ver == "" || ver_cmp(ver, best_ver) > 0) {
-        best_ver=ver;
-        best_file=file;
-        best_sha=sha;
-      }
-      pkg="";
-    }
-    END{
+    NF==0 { check_best(); pkg=""; } # Check on empty lines
+    END {
+      check_best(); # FINAL CHECK for the last entry in the file
       if (best_ver && best_file && best_sha)
         print best_ver, best_file, best_sha;
     }
